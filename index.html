@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Buku Induk Digital</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Header / Navbar -->
+    <header class="bg-indigo-700 text-white shadow-md">
+        <div class="max-w-7xl mx-auto px-4 py-4 flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-indigo-600 p-2 rounded-lg border border-indigo-500">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold tracking-tight">Buku Induk Digital</h1>
+                    <p class="text-indigo-200 text-xs">Sistem Pendataan Terpadu Berbasis Cloud</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button onclick="switchTab('data')" id="btn-tab-data" class="px-4 py-2 text-sm font-medium rounded-lg bg-indigo-800 text-white transition hover:bg-indigo-600 shadow-sm">Data Buku Induk</button>
+                <button onclick="switchTab('form')" id="btn-tab-form" class="px-4 py-2 text-sm font-medium rounded-lg bg-indigo-700 text-indigo-100 transition hover:bg-indigo-600">Tambah Data Baru</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 py-8">
+
+        <!-- CONFIGURATION CARD (For setting Apps Script Web App URL) -->
+        <div id="config-card" class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 mb-6">
+            <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <div>
+                    <h3 class="text-sm font-semibold text-slate-700">Konfigurasi Endpoint Apps Script</h3>
+                    <p class="text-xs text-slate-500">Masukkan URL Web App Google Apps Script Anda untuk menghubungkan frontend ke spreadsheet.</p>
+                </div>
+                <div class="flex gap-2 w-full sm:w-auto">
+                    <input type="text" id="script-url" placeholder="https://script.google.com/macros/s/.../exec" class="px-3 py-1.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 w-full sm:w-80">
+                    <button onclick="saveScriptUrl()" class="px-4 py-1.5 text-sm bg-slate-800 text-white rounded-lg hover:bg-slate-700 transition font-medium shrink-0">Simpan</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 1: DATA TABLE -->
+        <div id="tab-data" class="space-y-4">
+            <div class="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-4 bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+                <div class="relative flex-1">
+                    <svg class="w-5 h-5 absolute left-3 top-2.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                    <input type="text" id="search-input" onkeyup="filterTable()" placeholder="Cari berdasarkan Nama, NIS, atau Alamat..." class="w-full pl-10 pr-4 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <button onclick="fetchData()" class="px-4 py-2 bg-indigo-50 text-indigo-700 text-sm font-medium rounded-lg hover:bg-indigo-100 transition flex items-center justify-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                    Muat Ulang Data
+                </button>
+            </div>
+
+            <!-- Table Card -->
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead>
+                            <tr class="bg-slate-100 border-b border-slate-200 text-slate-600 font-semibold text-xs uppercase tracking-wider">
+                                <th class="p-4">NIS</th>
+                                <th class="p-4">Nama Lengkap</th>
+                                <th class="p-4">Jenis Kelamin</th>
+                                <th class="p-4">Tempat, Tanggal Lahir</th>
+                                <th class="p-4">Alamat</th>
+                                <th class="p-4">No. Telepon</th>
+                                <th class="p-4 text-center">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="table-body" class="divide-y divide-slate-100">
+                            <tr>
+                                <td colspan="7" class="p-8 text-center text-slate-400">Silakan masukkan URL Apps Script dan klik "Muat Ulang Data" atau isi data baru.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 2: FORM INPUT -->
+        <div id="tab-form" class="hidden max-w-2xl mx-auto bg-white rounded-xl shadow-sm border border-slate-200 p-6 sm:p-8">
+            <h2 class="text-lg font-bold text-slate-800 mb-1">Formulir Buku Induk Baru</h2>
+            <p class="text-xs text-slate-500 mb-6">Pastikan data yang dimasukkan sudah benar sebelum disimpan ke Google Spreadsheet.</p>
+
+            <form id="buku-induk-form" onsubmit="submitData(event)" class="space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Nomor Induk (NIS)</label>
+                        <input type="text" id="nis" required placeholder="Contoh: 2026001" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Nama Lengkap</label>
+                        <input type="text" id="nama" required placeholder="Nama lengkap sesuai ijazah" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Jenis Kelamin</label>
+                        <select id="gender" required class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+                            <option value="">Pilih Jenis Kelamin</option>
+                            <option value="Laki-laki">Laki-laki</option>
+                            <option value="Perempuan">Perempuan</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">No. Telepon / WhatsApp</label>
+                        <input type="text" id="telepon" placeholder="Contoh: 08123456789" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Tempat Lahir</label>
+                        <input type="text" id="tempat_lahir" placeholder="Contoh: Bogor" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Tanggal Lahir</label>
+                        <input type="date" id="tanggal_lahir" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Alamat Lengkap</label>
+                    <textarea id="alamat" rows="3" placeholder="Jalan, RT/RW, Kelurahan, Kecamatan" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+                </div>
+
+                <div class="pt-4 flex justify-end gap-3">
+                    <button type="button" onclick="switchTab('data')" class="px-4 py-2 border border-slate-200 text-slate-600 rounded-lg text-sm font-medium hover:bg-slate-50 transition">Batal</button>
+                    <button type="submit" id="submit-btn" class="px-6 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition shadow-sm">Simpan Data</button>
+                </div>
+            </form>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-500">
+        Buku Induk Digital &bull; Powered by Google Apps Script & Vercel
+    </footer>
+
+    <!-- JavaScript Logic -->
+    <script>
+        let allData = [];
+
+        window.onload = function() {
+            const savedUrl = localStorage.getItem('apps_script_url');
+            if (savedUrl) {
+                document.getElementById('script-url').value = savedUrl;
+                fetchData();
+            }
+        };
+
+        function saveScriptUrl() {
+            const url = document.getElementById('script-url').value.trim();
+            if (!url) {
+                alert('URL tidak boleh kosong!');
+                return;
+            }
+            localStorage.setItem('apps_script_url', url);
+            alert('URL Apps Script berhasil disimpan!');
+            fetchData();
+        }
+
+        function switchTab(tab) {
+            const dataTab = document.getElementById('tab-data');
+            const formTab = document.getElementById('tab-form');
+            const btnData = document.getElementById('btn-tab-data');
+            const btnForm = document.getElementById('btn-tab-form');
+
+            if (tab === 'data') {
+                dataTab.classList.remove('hidden');
+                formTab.classList.add('hidden');
+                btnData.className = "px-4 py-2 text-sm font-medium rounded-lg bg-indigo-800 text-white transition hover:bg-indigo-600 shadow-sm";
+                btnForm.className = "px-4 py-2 text-sm font-medium rounded-lg bg-indigo-700 text-indigo-100 transition hover:bg-indigo-600";
+                fetchData();
+            } else {
+                dataTab.classList.add('hidden');
+                formTab.classList.remove('hidden');
+                btnForm.className = "px-4 py-2 text-sm font-medium rounded-lg bg-indigo-800 text-white transition hover:bg-indigo-600 shadow-sm";
+                btnData.className = "px-4 py-2 text-sm font-medium rounded-lg bg-indigo-700 text-indigo-100 transition hover:bg-indigo-600";
+            }
+        }
+
+        function getUrl() {
+            return localStorage.getItem('apps_script_url');
+        }
+
+        async function fetchData() {
+            const url = getUrl();
+            if (!url) {
+                alert('Harap masukkan dan simpan URL Apps Script terlebih dahulu di bagian atas!');
+                return;
+            }
+
+            const tbody = document.getElementById('table-body');
+            tbody.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-slate-400 animate-pulse">Memuat data dari Google Spreadsheet...</td></tr>`;
+
+            try {
+                const response = await fetch(url);
+                const result = await response.json();
+                if (result.status === 'success') {
+                    allData = result.data;
+                    renderTable(allData);
+                } else {
+                    tbody.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-rose-500">Gagal memuat data: ${result.message}</td></tr>`;
+                }
+            } catch (error) {
+                console.error(error);
+                tbody.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-rose-500">Terjadi kesalahan koneksi atau URL Apps Script salah. Pastikan Web App diset ke "Anyone".</td></tr>`;
+            }
+        }
+
+        function renderTable(data) {
+            const tbody = document.getElementById('table-body');
+            if (data.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-slate-400">Belum ada data tersimpan di buku induk.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = data.map((row, index) => `
+                <tr class="hover:bg-slate-50 transition">
+                    <td class="p-4 font-semibold text-slate-700">${row.nis || ''}</td>
+                    <td class="p-4 text-slate-800 font-medium">${row.nama || ''}</td>
+                    <td class="p-4 text-slate-600">${row.gender || ''}</td>
+                    <td class="p-4 text-slate-600">${row.tempat_lahir || ''}, ${row.tanggal_lahir || ''}</td>
+                    <td class="p-4 text-slate-600 max-w-xs truncate">${row.alamat || ''}</td>
+                    <td class="p-4 text-slate-600">${row.telepon || ''}</td>
+                    <td class="p-4 text-center">
+                        <button onclick="deleteRow(${row.row_index})" class="text-rose-500 hover:text-rose-700 p-1 text-xs font-semibold bg-rose-50 hover:bg-rose-100 rounded px-2 transition">Hapus</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function filterTable() {
+            const keyword = document.getElementById('search-input').value.toLowerCase();
+            const filtered = allData.filter(item => 
+                (item.nis && item.nis.toLowerCase().includes(keyword)) ||
+                (item.nama && item.nama.toLowerCase().includes(keyword)) ||
+                (item.alamat && item.alamat.toLowerCase().includes(keyword))
+            );
+            renderTable(filtered);
+        }
+
+        async function submitData(e) {
+            e.preventDefault();
+            const url = getUrl();
+            if (!url) {
+                alert('URL Apps Script belum diset!');
+                return;
+            }
+
+            const btn = document.getElementById('submit-btn');
+            btn.disabled = true;
+            btn.textContent = 'Menyimpan...';
+
+            const payload = {
+                nis: document.getElementById('nis').value,
+                nama: document.getElementById('nama').value,
+                gender: document.getElementById('gender').value,
+                tempat_lahir: document.getElementById('tempat_lahir').value,
+                tanggal_lahir: document.getElementById('tanggal_lahir').value,
+                alamat: document.getElementById('alamat').value,
+                telepon: document.getElementById('telepon').value
+            };
+
+            try {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    body: JSON.stringify(payload)
+                });
+                const result = await response.json();
+                if (result.status === 'success') {
+                    alert('Data berhasil disimpan!');
+                    document.getElementById('buku-induk-form').reset();
+                    switchTab('data');
+                } else {
+                    alert('Gagal menyimpan: ' + result.message);
+                }
+            } catch (err) {
+                console.error(err);
+                alert('Terjadi kesalahan saat mengirim data.');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Simpan Data';
+            }
+        }
+
+        async function deleteRow(rowIndex) {
+            if (!confirm('Apakah Anda yakin ingin menghapus data ini?')) return;
+
+            const url = getUrl();
+            try {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    body: JSON.stringify({ action: 'delete', row_index: rowIndex })
+                });
+                const result = await response.json();
+                if (result.status === 'success') {
+                    alert('Data berhasil dihapus.');
+                    fetchData();
+                } else {
+                    alert('Gagal menghapus: ' + result.message);
+                }
+            } catch (err) {
+                console.error(err);
+                alert('Terjadi kesalahan koneksi.');
+            }
+        }
+    </script>
+</body>
+</html>
